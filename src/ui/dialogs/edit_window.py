@@ -9,23 +9,12 @@ from PyQt5.QtWidgets import (
     QPushButton,
     QFormLayout,
 )
-from PyQt5.QtCore import Qt, QUrl, QThread, pyqtSignal
+from PyQt5.QtCore import Qt, QUrl, pyqtSignal
 from PyQt5.QtMultimedia import QMediaPlayer, QMediaContent
 
-from src import anki_client
-
-
-class AudioFetchThread(QThread):
-    result = pyqtSignal(list)
-
-    def __init__(self, term, reading):
-        super().__init__()
-        self._term = term
-        self._reading = reading
-
-    def run(self):
-        sources = anki_client.list_audio_sources(self._term, self._reading)
-        self.result.emit(sources)
+from src.core.services import anki_client
+from src.core.constants import ANKI_DECK_NAME, ANKI_MODEL_NAME, ANKI_TAG
+from src.workers.audio_fetch import AudioFetchThread
 
 
 class EditWindow(QDialog):
@@ -99,8 +88,8 @@ class EditWindow(QDialog):
             self._start_audio_fetch(auto_play=True)
 
     def save_word(self):
-        deck_name = "额外"
-        model_name = "JLPT-NEW"
+        deck_name = ANKI_DECK_NAME
+        model_name = ANKI_MODEL_NAME
 
         fields = {}
         for field in self.fields:
@@ -108,18 +97,18 @@ class EditWindow(QDialog):
             if value:
                 fields[self.fields[field]] = re.sub(r' ', '&nbsp', value) if ' ' in value else value
 
-        tags = ["clipboard-search"]
+        tags = [ANKI_TAG]
         audio = None
         if self.selected_audio_source:
             audio = {
-                "filename": self.selected_audio_source['name'], 
+                "filename": self.selected_audio_source['name'],
                 "url": self.selected_audio_source['url'],
                 "fields": ["VocabAudio"]
             }
-            
+
             audio['filename'] = re.sub(r' ', '-', f'{fields["VocabKanji"]}_{fields["VocabFurigana"]}━{audio['filename']}.mp3')
             audio['skipHash'] = hashlib.md5(audio['filename'].encode('utf-8')).hexdigest()
-        
+
         fields['NoteID'] = hashlib.md5(f'{deck_name}:{fields["VocabKanji"]}_{fields["VocabFurigana"]}'.encode('utf-8')).hexdigest()
 
         if 'VocabKanji' not in fields or 'VocabFurigana' not in fields:
@@ -161,7 +150,6 @@ class EditWindow(QDialog):
 
         if auto_play and sources:
             self.on_play_audio(sources[0])
-
 
     def on_play_audio(self, source):
         self.selected_audio_source = source

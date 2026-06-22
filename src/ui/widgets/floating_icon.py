@@ -2,7 +2,7 @@ from PyQt5.QtWidgets import QWidget, QLabel
 from PyQt5.QtCore import pyqtSignal, Qt, QPoint, QTimer
 from PyQt5.QtGui import QPixmap
 
-from src import config_manager
+from src.core.services import config_manager
 
 
 class FloatingIcon(QWidget):
@@ -37,7 +37,6 @@ class FloatingIcon(QWidget):
 
         self.setWindowFlags(Qt.ToolTip)
 
-        # 设置背景透明
         self.setAttribute(Qt.WA_TranslucentBackground)
 
     def mousePressEvent(self, event):
@@ -51,7 +50,7 @@ class FloatingIcon(QWidget):
     def show(self, position: QPoint):
         self.move(position)
         self.timer.start(1200)
-        
+
         super().show()
 
     def on_show_timeout(self):

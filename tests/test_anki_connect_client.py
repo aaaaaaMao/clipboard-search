@@ -2,7 +2,7 @@ import pytest
 import re
 import hashlib
 
-from src.services.anki_connect import AnkiConnectClient, AnkiJPWord
+from src.clients.anki_connect import AnkiConnectClient, AnkiJPWord
 
 
 @pytest.fixture

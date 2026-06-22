@@ -5,8 +5,8 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtCore import pyqtSignal
 
-from .search_service import SearchService
-from .word_item import WordListItem
+from src.services.search_service import SearchService
+from src.ui.widgets.word_item import WordListItem
 
 
 class WordList(QListWidget):
@@ -27,7 +27,7 @@ class WordList(QListWidget):
         self.itemDoubleClicked.connect(self.on_item_double_clicked)
         self.setResizeMode(QListWidget.Adjust)
 
-    def search_words(self, words, sources: list[str]=['anki', 'mdict']):
+    def search_words(self, words, sources: list[str] = ['anki', 'mdict']):
         self.clear()
         self.addItem('Searching ...')
 
@@ -35,8 +35,6 @@ class WordList(QListWidget):
 
     def on_item_double_clicked(self, item: QListWidgetItem):
         widget = self.itemWidget(item)
-        lebel = widget.findChild(QLabel)
-        # self.copy_to_clipboard(lebel.text())
 
     def show_words(self, words):
         self.clear()
@@ -54,11 +52,7 @@ class WordList(QListWidget):
             wordItem.create_card_requested.connect(self.create_card_from_dict.emit)
 
         size = wordItem.sizeHint()
-        # size.setHeight(math.ceil(size.height()*1.25))
         item.setSizeHint(size)
 
         self.addItem(item)
         self.setItemWidget(item, wordItem)
-
-
-

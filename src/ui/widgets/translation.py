@@ -4,7 +4,7 @@ from PyQt5.QtWidgets import (
     QTextEdit,
 )
 
-from src.services.translation import TranslationWorker
+from src.workers.translation import TranslationWorker
 
 
 class Translation(QWidget):
@@ -23,13 +23,13 @@ class Translation(QWidget):
     def translate(self, text=''):
         if text == self.last_text:
             return
-        
+
         self.content.setText('翻译中...')
 
         self.thread = TranslationWorker(text)
         self.thread.translated_sig.connect(
-                    lambda x: self._set_content(text, x)
-                )
+            lambda x: self._set_content(text, x)
+        )
         self.thread.start()
 
     def _set_content(self, text, result):

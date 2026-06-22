@@ -1,10 +1,11 @@
 from PyQt5.QtCore import QThread, pyqtSignal
 import time
+import logging
 
 import keyboard
 from pynput import mouse
 
-from src import config_manager, logging, ctx
+from src.core.services import config_manager, ctx
 from src.services.clipboard import read_clipboard
 
 
@@ -50,7 +51,6 @@ class MouseMonitorWorker(QThread):
         if self._double_clicked:
             if not self.is_timeout(time.time(), 0.6):
                 self.log(f'double click')
-                # self.show_icon_window()
                 self.reset()
             else:
                 self.log('double2 click timeout and reset')

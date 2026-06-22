@@ -31,27 +31,46 @@ There is **no lint, typecheck, or formatter** configured in this repo.
 
 ## Architecture
 
-Entrypoint: `main.py` → `src/main_window.py` (central orchestrator).
+Entrypoint: `main.py` → `src/app.py` (bootstrap) → `src/ui/windows/main_window.py` (central orchestrator).
 
-### Module-level singletons in `src/__init__.py`
+### Layer-based structure
 
-`ctx`, `config_manager`, and `anki_client` are instantiated at import time. Other modules import them directly:
-
-```python
-from src import config_manager, ctx, anki_client
+```
+src/
+├── app.py               # Bootstrap: init logging, services, DB
+├── core/                # Infrastructure: config, context, logging, constants, service registry
+├── clients/             # External data sources: anki_connect, hujiang, ai_translation
+├── services/            # Business logic: search_service, clipboard
+├── workers/             # QThread subclasses: mouse_monitor, translation, audio_fetch
+├── nlp/                 # Japanese tokenization: fugashi_tagger
+├── parsers/             # Format conversion: mdict_parser
+├── models/              # Data persistence: jp_word (ORM), repository (CRUD)
+├── ui/                  # All UI components
+│   ├── windows/         # QMainWindow
+│   ├── dialogs/         # QDialog
+│   └── widgets/         # Reusable QWidget
+└── shared/              # Pure utilities: text, kana
 ```
 
-### Config loading (`src/config.py`)
+### Singleton services (`src/core/services.py`)
+
+`config_manager`, `ctx`, and `anki_client` are initialized by `app.bootstrap()` and stored as module-level variables. Other modules import them via:
+
+```python
+from src.core.services import config_manager, ctx, anki_client
+```
+
+### Config loading (`src/core/config.py`)
 
 1. Load `configs/config.default.json`
 2. Merge `configs/config.local.json` on top (`dict.update()`) — this file is **gitignored** and holds API keys.
 3. Dot-notation access: `config_manager.get('main_window.width')`
 
-### Search pipeline (`src/widgets/word_list/search_service.py`)
+### Search pipeline (`src/services/search_service.py`)
 
 `SearchService` uses `ThreadPoolExecutor(max_workers=3)` to query Anki, MDict, and HuJiang in parallel. MDict init (`init_mdict_querier()`) runs via `asyncio.run()` in the constructor — synchronous blocking.
 
-### Mouse monitoring (`src/services/mouse_monitor_worker.py`)
+### Mouse monitoring (`src/workers/mouse_monitor.py`)
 
 `MouseMonitorWorker` is a **QThread** that starts a `pynput.mouse.Listener` in `run()`, blocking via `listener.join()`. It also registers a global `keyboard` Alt hotkey. Signals cross the thread boundary via Qt signals.
 

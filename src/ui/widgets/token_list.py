@@ -2,8 +2,9 @@ from PyQt5.QtWidgets import (
     QListWidget
 )
 
-from src.services.fugashi_tagger import tag
-from src.utils.utils import transform_kana, kana, invert_kana, invalid_tokens
+from src.nlp.fugashi_tagger import tag
+from src.shared.text import transform_kana
+from src.shared.kana import kana, invert_kana, invalid_tokens
 
 
 class TokenList(QListWidget):
@@ -33,7 +34,7 @@ class TokenList(QListWidget):
 
             if t not in dup:
                 self.addItem(t)
-                
+
         return tokens
 
     def is_invalid_token(self, word):

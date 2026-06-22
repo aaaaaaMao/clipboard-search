@@ -17,5 +17,6 @@ class JPWord(Model):
             (('word', 'kana', 'source'), True),
         )
 
-db.connect()
-db.create_tables([JPWord], safe=True)
+def init_db():
+    db.connect()
+    db.create_tables([JPWord], safe=True)

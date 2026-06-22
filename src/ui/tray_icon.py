@@ -2,7 +2,7 @@ from PyQt5.QtWidgets import QSystemTrayIcon, QAction, QMenu
 from PyQt5.QtGui import QPixmap
 from PyQt5.QtCore import QCoreApplication
 
-from src.services.jp_word import dump_to_json
+from src.models.repository import dump_to_json
 
 
 class TrayIcon(QSystemTrayIcon):

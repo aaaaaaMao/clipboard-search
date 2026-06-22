@@ -2,12 +2,14 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, asdict
 import itertools
 import asyncio
+import logging
 
 from PyQt5.QtCore import pyqtSignal
 from mdict_query_r.query import Querier, Dictionary
-from src.services.hujiang import HuJiangClient
 
-from src import config_manager, anki_client
+from src.clients.hujiang import HuJiangClient
+from src.core.services import config_manager, anki_client
+from src.core.constants import SEARCH_DEFAULT_SOURCES, SEARCH_MAX_WORKERS
 
 
 @dataclass
@@ -18,11 +20,12 @@ class SearchResult:
     html_content: str = None
     raw_data: dict = None
 
+
 class SearchService():
 
     def __init__(self, signal: pyqtSignal = None):
         self._signal = signal
-        self._executor = ThreadPoolExecutor(max_workers=3)
+        self._executor = ThreadPoolExecutor(max_workers=SEARCH_MAX_WORKERS)
 
         self._mdict_querier: Querier = None
 
@@ -40,10 +43,10 @@ class SearchService():
         dictionaries = config_manager.list_dictionaries()
         if len(dictionaries) == 0:
             return
-        
+
         dictionaries = [
             Dictionary(
-                name=d['name'], 
+                name=d['name'],
                 filepath=config_manager.get_dictionary_path(d['name'], ext='.mdx')
             )
             for d in dictionaries
@@ -51,7 +54,7 @@ class SearchService():
 
         self._mdict_querier = Querier(dictionaries)
 
-    def search_words(self, words: list[str], sources: list[str] = ['anki', 'mdict']):
+    def search_words(self, words: list[str], sources: list[str] = SEARCH_DEFAULT_SOURCES):
         futures = []
 
         methods = [self._search_method[s] for s in sources if s in self._search_method]
@@ -65,16 +68,13 @@ class SearchService():
                     self._executor.submit(f, word)
                 )
 
-
-        # 在后台线程中等待所有任务完成
         def wait_for_completion():
             try:
                 results = [future.result() for future in futures]
                 self._signal.emit(list(itertools.chain.from_iterable(results)))
             except Exception as e:
-                print(f'Search error: {e}')
-        
-        # 在单独的线程中等待
+                logging.error(f'Search error: {e}')
+
         self._executor.submit(wait_for_completion)
 
     def _search_from_anki(self, word: str):
@@ -95,9 +95,9 @@ class SearchService():
             ))
 
         return words
-    
+
     def _search_from_mdict(self, word: str) -> list[SearchResult]:
-        words: list[SearchResult]  = []
+        words: list[SearchResult] = []
 
         for record in self._mdict_querier.query(word):
             html_content = record.entry.data
@@ -115,7 +115,7 @@ class SearchService():
         return words
 
     def _search_from_hujiang(self, word: str):
-        words: list[SearchResult]  = []
+        words: list[SearchResult] = []
 
         for record in self._hujiang_client.search(word):
             html_content = '<br />'.join([

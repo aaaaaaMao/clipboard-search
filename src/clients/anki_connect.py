@@ -1,10 +1,11 @@
 from dataclasses import dataclass
 import os
 import re
+import logging
 
 import requests
 
-from src import logging
+from src.core.constants import ANKI_URL
 
 @dataclass
 class AnkiJPWord:
@@ -19,7 +20,7 @@ class AnkiJPWord:
     tags: list[str]
 
 class AnkiConnectClient:
-    def __init__(self, url="http://localhost:8765"):
+    def __init__(self, url=ANKI_URL):
         super().__init__()
 
         self._url = url
@@ -52,18 +53,18 @@ class AnkiConnectClient:
 
         return [
             AnkiJPWord(
-                note_id=item['noteId'], 
-                kanji=item['fields']['VocabKanji']['value'], 
-                furigana=item['fields']['VocabFurigana']['value'], 
-                pitch=item['fields']['VocabPitch']['value'], 
-                pos=item['fields']['VocabPoS']['value'],    
+                note_id=item['noteId'],
+                kanji=item['fields']['VocabKanji']['value'],
+                furigana=item['fields']['VocabFurigana']['value'],
+                pitch=item['fields']['VocabPitch']['value'],
+                pos=item['fields']['VocabPoS']['value'],
                 def_cn=item['fields']['VocabDefCN']['value'],
                 extra=item['fields']['VocabPlus']['value'],
                 audio=item['fields']['VocabAudio']['value'],
                 tags=item['tags']
             ) for item in notes
         ]
-    
+
     def add_tags(self, note_ids: list[int], tags: list[str]) -> None:
         result_data = self.invoke("addTags", {
             "notes": note_ids,
@@ -71,7 +72,7 @@ class AnkiConnectClient:
         })
 
         return result_data['result'] is None
-    
+
     def remove_tags(self, note_ids: list[int], tags: list[str]) -> None:
         result_data = self.invoke("removeTags", {
             "notes": note_ids,
@@ -79,7 +80,7 @@ class AnkiConnectClient:
         })
 
         return result_data['result'] is None
-    
+
     def get_audio_file_path(self, filename: str) -> str:
         result_data = self.invoke("getMediaDirPath")
 
@@ -88,21 +89,20 @@ class AnkiConnectClient:
             return ""
 
         return os.path.join(result_data['result'], re.sub(r'^\[sound:(.+)\]$', r'\1', filename))
-    
-    # list audio sources from "Local Audio Server for Yomichan" Anki add-on
-    def list_audio_sources(self,term: str, reading: str):
+
+    def list_audio_sources(self, term: str, reading: str):
         r = requests.get(f"http://localhost:5050/?term={term}&reading={reading}")
         if r.status_code != 200:
             logging.error(f"AnkiConnectClient list_audio_sources error: status code {r.status_code}")
             return []
-        
+
         sources = r.json()["audioSources"]
         for source in sources:
             source["url"] = re.sub(r'\\', '/', source["url"])
 
         return sources
 
-    def add_note(self, deck_name: str, model_name: str, fields: dict, tags: list[str]=[], audio=None) -> bool:
+    def add_note(self, deck_name: str, model_name: str, fields: dict, tags: list[str] = [], audio=None) -> bool:
         note = {
             "deckName": deck_name,
             "modelName": model_name,

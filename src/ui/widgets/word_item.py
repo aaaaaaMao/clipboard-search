@@ -15,14 +15,15 @@ from PyQt5.QtCore import Qt, QUrl, pyqtSignal
 from PyQt5.QtMultimedia import QMediaPlayer, QMediaContent
 from PyQt5.QtGui import QPixmap
 
-from src import anki_client, config_manager
-from src.utils.utils import parse_mdict_html
-from .search_service import SearchResult
+from src.core.services import anki_client, config_manager
+from src.core.constants import ANKI_TAG
+from src.parsers.mdict_parser import parse_mdict_html
+from src.services.search_service import SearchResult
 
 
 class WordListItem(QWidget):
 
-    anki_tag = 'clipboard-search'
+    anki_tag = ANKI_TAG
     create_card_requested = pyqtSignal(dict)
 
     def __init__(self, item: SearchResult):
@@ -60,14 +61,11 @@ class WordListItem(QWidget):
         self.html_content.setHtml(item.html_content)
 
         self.html_content.setReadOnly(True)
-
-        self.html_content.setReadOnly(True)
         self.html_content.setFrameShape(QTextEdit.NoFrame)
         self.html_content.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.html_content.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.html_content.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        
-        # 根据内容调整高度
+
         self.html_content.document().setTextWidth(self.html_content.viewport().width())
         doc_height = self.html_content.document().size().height()
         total_height = int(int(doc_height) * 1.25)
@@ -86,7 +84,7 @@ class WordListItem(QWidget):
     def on_box_checked(self, state, item: SearchResult):
         if item.source != 'anki':
             return
-        
+
         if state == Qt.Checked:
             succeed = anki_client.add_tags([item.id], [self.anki_tag])
             self.check.setChecked(succeed)

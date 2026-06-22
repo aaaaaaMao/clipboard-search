@@ -1,5 +1,6 @@
 import sys
 import traceback
+import logging
 
 from PyQt5.QtWidgets import (
     QMainWindow,
@@ -15,16 +16,14 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import QSize, Qt, QObject, QThread, QEvent, QPoint
 from PyQt5.QtGui import QIcon, QCursor
 
-
-from src import logging, config_manager, ctx
-from src.views.floating_icon import FloatingIcon
-from src.windows.edit_window import EditWindow
-from src.views.translation import Translation
-from src.views.tray_icon import TrayIcon
-from src.widgets.word_list.word_list import WordList
-from src.views.token_list import TokenList
-
-from src.services.mouse_monitor_worker import MouseMonitorWorker
+from src.core.services import config_manager, ctx
+from src.ui.widgets.floating_icon import FloatingIcon
+from src.ui.dialogs.edit_window import EditWindow
+from src.ui.widgets.translation import Translation
+from src.ui.tray_icon import TrayIcon
+from src.ui.widgets.word_list import WordList
+from src.ui.widgets.token_list import TokenList
+from src.workers.mouse_monitor import MouseMonitorWorker
 
 
 class MainWindow(QMainWindow):
@@ -65,8 +64,8 @@ class MainWindow(QMainWindow):
 
         self.main_icon = QIcon(config_manager.get_icon_path('icon'))
 
-        minimun_size = config_manager.get('main_window')
-        self.setMinimumSize(QSize(minimun_size['width'], minimun_size['height']))
+        minimum_size = config_manager.get('main_window')
+        self.setMinimumSize(QSize(minimum_size['width'], minimum_size['height']))
         self.setWindowTitle("Clipboard search")
         self.setWindowFlags(Qt.WindowStaysOnTopHint)
         self.setWindowIcon(self.main_icon)
@@ -88,9 +87,9 @@ class MainWindow(QMainWindow):
         source_hbox = QHBoxLayout()
         source_hbox.addStretch(1)
 
-        self.conetnt_switch_label = QLabel('翻译')
-        self.conetnt_switch_label.mousePressEvent = lambda _: self.on_switch_content()
-        source_hbox.addWidget(self.conetnt_switch_label)
+        self.content_switch_label = QLabel('翻译')
+        self.content_switch_label.mousePressEvent = lambda _: self.on_switch_content()
+        source_hbox.addWidget(self.content_switch_label)
 
         if config_manager.hujiang_enabled():
             hujiang_label = QLabel('hujiang')
@@ -134,7 +133,7 @@ class MainWindow(QMainWindow):
             self.show_window(1)
             self.on_translate()
 
-    def search(self, text = ''):
+    def search(self, text=''):
         self.current_token = ''
         if text:
             if config_manager.in_debug():
@@ -163,18 +162,18 @@ class MainWindow(QMainWindow):
             if self.floating_icon.isVisible():
                 self.floating_icon.close()
 
-            conetnt_switch_label = '翻译' if stack_index == 0 else '词典'
-            self.conetnt_switch_label.setText(conetnt_switch_label)
+            content_switch_label = '翻译' if stack_index == 0 else '词典'
+            self.content_switch_label.setText(content_switch_label)
             self.stack_widget.setCurrentIndex(stack_index)
 
             self.showNormal()
 
-    def show_floating_icon(self, selectedText):        
+    def show_floating_icon(self, selectedText):
         self.position = QCursor().pos() + QPoint(20, -20)
 
         if self.isVisible():
             self.hide()
-        
+
         self.copy_text = selectedText
         self.floating_icon.show(self.position)
 
@@ -231,16 +230,15 @@ class MainWindow(QMainWindow):
     def on_translate(self):
         if not self.copy_text:
             return
-        
+
         self.stack_widget.setCurrentIndex(1)
         self.translation.translate(self.copy_text)
 
     def on_switch_content(self):
         if self.stack_widget.currentIndex() == 0:
-            self.conetnt_switch_label.setText('词典')
+            self.content_switch_label.setText('词典')
             self.stack_widget.setCurrentIndex(1)
             self.on_translate()
         else:
-            self.conetnt_switch_label.setText('翻译')
+            self.content_switch_label.setText('翻译')
             self.stack_widget.setCurrentIndex(0)
-    

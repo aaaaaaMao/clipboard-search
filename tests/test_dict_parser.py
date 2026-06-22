@@ -1,7 +1,7 @@
 import pytest
 import os
 
-from src.utils.utils import parse_mdict_html
+from src.parsers.mdict_parser import parse_mdict_html
 
 
 FULL = {

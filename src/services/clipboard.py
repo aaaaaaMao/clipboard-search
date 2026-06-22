@@ -3,8 +3,9 @@ import win32clipboard as wc
 import win32con
 import time
 
-from src.utils import utils
-from src import logging
+import logging
+
+from src.shared import text
 
 
 def read_clipboard():
@@ -37,4 +38,4 @@ def read_clipboard():
 
 
 
-    return utils.trim(content, True)
+    return text.trim(content, True)
