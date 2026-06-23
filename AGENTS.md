@@ -9,6 +9,12 @@ python main.py                  # run the app
 
 ## Dev commands
 
+> **Important:** Tests must be run from the virtual environment:
+>
+> ```bash
+> venv\Scripts\python.exe -m pytest tests/
+> ```
+
 ```bash
 pytest tests/                   # run all tests (skips Anki integration by default)
 pytest tests/ -m anki_integration  # run Anki-integration tests only (needs Anki running)

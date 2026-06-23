@@ -12,6 +12,7 @@ FULL = {
     "VocabDefCN": '（佛）轉世',
     "SentKanji1": 'こんど生まれる時は男に転生したい',
     "SentDef1": '希望來生轉世成為男人。',
+    "VocabPlus": "",
 }
 
 EMPTY = {k: '' for k in FULL}
@@ -70,3 +71,30 @@ def test_parse_mdict_html_middle_period_replacement():
 '''
     result = parse_mdict_html(html)
     assert result["VocabDefCN"] == '（佛）轉世；也作「転生」'
+
+
+def test_parse_mdict_html_kanji_with_dot_split():
+    html = '''
+<div style="margin-left:0.2em">
+  <span style="color:green;font-weight:bold">てんせい</span>
+  <span style="color:purple">⓪</span>
+  <span>【転生·生まれ変わり】</span>
+</div>
+'''
+    result = parse_mdict_html(html)
+    assert result["VocabKanji"] == '転生'
+    assert result["VocabPlus"] == '生まれ変わり'
+    assert result["VocabFurigana"] == 'てんせい'
+
+
+def test_parse_mdict_html_kanji_with_dot_and_triangle():
+    html = '''
+<div style="margin-left:0.2em">
+  <span style="color:green;font-weight:bold">てんせい</span>
+  <span style="color:purple">⓪</span>
+  <span>【転生·生まれ変わり▼】</span>
+</div>
+'''
+    result = parse_mdict_html(html)
+    assert result["VocabKanji"] == '転生'
+    assert result["VocabPlus"] == '生まれ変わり'
