@@ -153,7 +153,7 @@ def parse_mdict_html(content: str) -> Dict[str, str]:
 
     heading = _find_heading_element(soup)
     result["VocabFurigana"] = heading.get('furigana', '')
-    result["VocabKanji"] = heading.get('kanji', '')
+    result["VocabKanji"] = heading.get('kanji', '').replace('▼', '')
     result["VocabPitch"] = heading.get('pitch', '')
 
     meaning = _find_meaning_element(soup)
