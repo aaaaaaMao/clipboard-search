@@ -153,13 +153,13 @@ def parse_mdict_html(content: str) -> Dict[str, str]:
     }
 
     heading = _find_heading_element(soup)
-    result["VocabFurigana"] = heading.get('furigana', '')
-    kanji_raw = heading.get('kanji', '').replace('▼', '')
+    result["VocabFurigana"] = heading.get('furigana', '').replace('·', '')
+    kanji_raw = re.sub(r'[▽▼]', '', heading.get('kanji', ''))
 
     if '·' in kanji_raw:
         parts = kanji_raw.split('·')
         result["VocabKanji"] = parts[0].strip()
-        result["VocabPlus"] = ' | '.join(p.strip() for p in parts[1:] if p.strip())
+        result["VocabPlus"] = '·'.join(p.strip() for p in parts[1:] if p.strip())
     else:
         result["VocabKanji"] = kanji_raw
 
