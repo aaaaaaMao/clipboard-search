@@ -14,8 +14,10 @@ class Translation(QWidget):
         self.last_text = ''
 
         vbox = QVBoxLayout()
+        vbox.setContentsMargins(0, 0, 0, 0)
 
         self.content = QTextEdit()
+        self.content.setStyleSheet('border: 1px solid #888;')
         vbox.addWidget(self.content)
 
         self.setLayout(vbox)
