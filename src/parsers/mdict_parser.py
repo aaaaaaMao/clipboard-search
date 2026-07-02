@@ -85,27 +85,45 @@ def _find_heading_element(soup) -> dict:
     return result
 
 
-def _find_meaning_element(soup) -> dict:
-    result = {}
-    meaning = (
-        soup.find('p', class_='meaning') or
-        soup.find('div', class_='meaning') or
-        soup.find_all('div')[1] if len(soup.find_all('div')) > 1 else None
-    )
-    if not meaning:
-        return result
+def _find_meaning_elements(soup) -> list[dict]:
+    results = []
 
-    result['pos'] = _extract_pos_from_element(meaning)
-
-    full_text = meaning.get_text()
-    if result['pos']:
-        pos_idx = full_text.find(result['pos'])
+    for div in soup.find_all('div'):
+        b_tag = div.find('b')
+        if not b_tag:
+            continue
+        if not b_tag.get_text().strip().isdigit():
+            continue
+        pos = _extract_pos_from_element(div)
+        if not pos:
+            continue
+        full_text = div.get_text()
+        pos_idx = full_text.find(pos)
         if pos_idx >= 0:
-            result['def_cn'] = full_text[pos_idx + len(result['pos']):].strip()
-    else:
-        result['def_cn'] = re.sub(r'^\d+\s*', '', full_text).strip()
+            def_cn = full_text[pos_idx + len(pos):].strip()
+        else:
+            def_cn = full_text[len(b_tag.get_text().strip()):].strip()
+        if def_cn:
+            results.append({'pos': pos.strip(), 'def_cn': def_cn})
 
-    return result
+    if not results:
+        meaning = (
+            soup.find('p', class_='meaning') or
+            soup.find('div', class_='meaning') or
+            (soup.find_all('div')[1] if len(soup.find_all('div')) > 1 else None)
+        )
+        if meaning:
+            pos = _extract_pos_from_element(meaning)
+            full_text = meaning.get_text()
+            if pos:
+                pos_idx = full_text.find(pos)
+                def_cn = full_text[pos_idx + len(pos):].strip() if pos_idx >= 0 else ''
+            else:
+                def_cn = re.sub(r'^\d+\s*', '', full_text).strip()
+            if def_cn:
+                results.append({'pos': pos.strip() if pos else '', 'def_cn': def_cn})
+
+    return results
 
 
 def _find_sentence_element(soup) -> dict:
@@ -168,10 +186,19 @@ def parse_mdict_html(content: str) -> Dict[str, str]:
     if not result["VocabKanji"]:
         result["VocabKanji"] = result["VocabFurigana"]
 
-    meaning = _find_meaning_element(soup)
-    result["VocabPoS"] = meaning.get('pos', '')
-    def_cn = meaning.get('def_cn', '').rstrip('。')
-    result["VocabDefCN"] = def_cn.replace('。', '；')
+    meanings = _find_meaning_elements(soup)
+
+    pos_list = []
+    def_list = []
+    for m in meanings:
+        def_cn = m['def_cn'].rstrip('。').replace('。', '；')
+        if def_cn and def_cn not in def_list:
+            def_list.append(def_cn)
+        if m['pos'] and m['pos'] not in pos_list:
+            pos_list.append(m['pos'])
+
+    result["VocabPoS"] = '；'.join(pos_list)
+    result["VocabDefCN"] = '；'.join(def_list)
 
     sentence = _find_sentence_element(soup)
     sent_jp = sentence.get('sent_jp', '')
