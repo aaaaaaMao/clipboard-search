@@ -5,7 +5,7 @@ import logging
 
 import requests
 
-from src.core.constants import ANKI_URL
+from src.core.constants import ANKI_URL, REQUEST_TIMEOUT
 
 @dataclass
 class AnkiJPWord:
@@ -33,7 +33,7 @@ class AnkiConnectClient:
             "params": params
         }
 
-        r = requests.post(self._url, json=payload)
+        r = requests.post(self._url, json=payload, timeout=REQUEST_TIMEOUT)
         return r.json()
 
     def query_notes(self, query: str) -> list[dict]:
@@ -91,7 +91,7 @@ class AnkiConnectClient:
         return os.path.join(result_data['result'], re.sub(r'^\[sound:(.+)\]$', r'\1', filename))
 
     def list_audio_sources(self, term: str, reading: str):
-        r = requests.get(f"http://localhost:5050/?term={term}&reading={reading}")
+        r = requests.get(f"http://localhost:5050/?term={term}&reading={reading}", timeout=REQUEST_TIMEOUT)
         if r.status_code != 200:
             logging.error(f"AnkiConnectClient list_audio_sources error: status code {r.status_code}")
             return []

@@ -10,5 +10,8 @@ AI_SYSTEM_PROMPT = (
     "并分析句子结构，分析句子结构时，句子中出现的日语汉字需要标出假名注音。"
 )
 
+REQUEST_TIMEOUT = 10
+AI_REQUEST_TIMEOUT = 60
+
 SEARCH_DEFAULT_SOURCES = ["anki", "mdict"]
 SEARCH_MAX_WORKERS = 3

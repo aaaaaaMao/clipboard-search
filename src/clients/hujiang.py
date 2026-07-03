@@ -4,6 +4,8 @@ import re
 from bs4 import BeautifulSoup
 import requests
 
+from src.core.constants import REQUEST_TIMEOUT
+
 
 @dataclass
 class JPWordHj:
@@ -33,7 +35,7 @@ class HuJiangClient():
     def search(self, word) -> list[JPWordHj]:
         url = self.base_url + word
 
-        r = requests.get(url, headers=self.headers)
+        r = requests.get(url, headers=self.headers, timeout=REQUEST_TIMEOUT)
 
         return self.parse(r.text)
 

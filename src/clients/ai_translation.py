@@ -1,5 +1,7 @@
 from openai import OpenAI
 
+from src.core.constants import AI_MODEL, AI_SYSTEM_PROMPT, AI_REQUEST_TIMEOUT
+
 _client = None
 
 
@@ -13,8 +15,6 @@ def get_client():
 
 
 def translate(text: str) -> str:
-    from src.core.constants import AI_MODEL, AI_SYSTEM_PROMPT
-
     client = get_client()
     response = client.chat.completions.create(
         model=AI_MODEL,
@@ -22,6 +22,7 @@ def translate(text: str) -> str:
             {"role": "system", "content": AI_SYSTEM_PROMPT},
             {"role": "user", "content": text},
         ],
-        stream=False
+        stream=False,
+        timeout=AI_REQUEST_TIMEOUT
     )
     return response.choices[0].message.content

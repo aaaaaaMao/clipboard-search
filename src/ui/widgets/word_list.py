@@ -29,7 +29,7 @@ class WordList(QListWidget):
 
     def search_words(self, words, sources: list[str] = ['anki', 'mdict']):
         self.clear()
-        self.addItem('Searching ...')
+        self.addItem(f'Searching {", ".join(sources)} ...')
 
         self._search_service.search_words(words, sources)
 

@@ -1,7 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, asdict
 import itertools
-import asyncio
 import logging
 
 from PyQt5.QtCore import pyqtSignal
@@ -37,9 +36,9 @@ class SearchService():
             'hujiang': self._search_from_hujiang,
         }
 
-        asyncio.run(self.init_mdict_querier())
+        self._executor.submit(self.init_mdict_querier)
 
-    async def init_mdict_querier(self):
+    def init_mdict_querier(self):
         dictionaries = config_manager.list_dictionaries()
         if len(dictionaries) == 0:
             return
@@ -97,6 +96,9 @@ class SearchService():
         return words
 
     def _search_from_mdict(self, word: str) -> list[SearchResult]:
+        if self._mdict_querier is None:
+            return []
+
         words: list[SearchResult] = []
 
         for record in self._mdict_querier.query(word):

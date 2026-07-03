@@ -28,6 +28,10 @@ class Translation(QWidget):
 
         self.content.setText('翻译中...')
 
+        if hasattr(self, 'thread') and self.thread.isRunning():
+            self.thread.quit()
+            self.thread.wait(1000)
+
         self.thread = TranslationWorker(text)
         self.thread.translated_sig.connect(
             lambda x: self._set_content(text, x)
