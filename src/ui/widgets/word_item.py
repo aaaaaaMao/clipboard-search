@@ -58,7 +58,8 @@ class WordListItem(QWidget):
         layout.addLayout(operations_layout)
 
         self.html_content = QTextEdit()
-        self.html_content.setHtml(item.html_content)
+        html = item.html_content.replace('\u00A0', ' ').replace('&nbsp;', ' ')
+        self.html_content.setHtml(html)
 
         self.html_content.setReadOnly(True)
         self.html_content.setFrameShape(QTextEdit.NoFrame)
