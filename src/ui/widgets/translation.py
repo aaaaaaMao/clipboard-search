@@ -41,4 +41,4 @@ class Translation(QWidget):
 
     def _set_content(self, text, result):
         self.last_text = text
-        self.content.setText(result)
+        self.content.setMarkdown(result)
