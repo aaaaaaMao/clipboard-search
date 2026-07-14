@@ -13,10 +13,10 @@ from PyQt5.QtWidgets import (
     QStackedWidget,
     QApplication,
 )
-from PyQt5.QtCore import QSize, Qt, QObject, QThread, QEvent, QPoint
+from PyQt5.QtCore import QSize, Qt, QObject, QThread, QEvent, QPoint, QTimer, pyqtSignal
 from PyQt5.QtGui import QIcon, QCursor
 
-from src.core.services import config_manager, ctx
+from src.core.services import config_manager, ctx, anki_client
 from src.ui.widgets.floating_icon import FloatingIcon
 from src.ui.dialogs.edit_window import EditWindow
 from src.ui.widgets.translation import Translation
@@ -27,6 +27,8 @@ from src.workers.mouse_monitor import MouseMonitorWorker
 
 
 class MainWindow(QMainWindow):
+
+    _error_occurred_sig = pyqtSignal()
 
     def __init__(self):
         QMainWindow.__init__(self)
@@ -41,6 +43,9 @@ class MainWindow(QMainWindow):
         self.edit_window = EditWindow()
 
         self.init_ui()
+
+        QTimer.singleShot(100, self.check_anki_connection)
+        self._error_occurred_sig.connect(lambda: self.error_label.setText('运行异常'))
 
         self.thread = QThread()
         self.worker = MouseMonitorWorker()
@@ -117,12 +122,28 @@ class MainWindow(QMainWindow):
         self.stack_widget.setContentsMargins(0, 0, 0, 0)
         vbox.addWidget(self.stack_widget)
 
+        status_hbox = QHBoxLayout()
+
+        self.error_label = QLabel()
+        self.error_label.setStyleSheet('color: red;')
+        status_hbox.addWidget(self.error_label)
+
+        status_hbox.addStretch(1)
+
+        self.anki_status_label = QLabel()
+        status_hbox.addWidget(self.anki_status_label)
+
+        vbox.addLayout(status_hbox)
+
         main_widget = QWidget()
         main_widget.setLayout(vbox)
         self.setCentralWidget(main_widget)
 
         self.tray_icon = TrayIcon(self.main_icon)
         self.tray_icon.show()
+
+        self.setWindowFlags(Qt.WindowStaysOnTopHint)
+        self.showNormal()
 
     def action_handler(self, action: str):
         self.current_token = ''
@@ -135,6 +156,7 @@ class MainWindow(QMainWindow):
 
     def search(self, text=''):
         self.current_token = ''
+        self.error_label.clear()
         if text:
             if config_manager.in_debug():
                 logging.info(f'Search: {text}')
@@ -149,6 +171,13 @@ class MainWindow(QMainWindow):
                 self.word_list.search_words(tokens[0:1])
             else:
                 self.word_list.show_words([])
+
+    def check_anki_connection(self):
+        self.anki_status_label.setText('anki ⬤')
+        if anki_client.check_connection():
+            self.anki_status_label.setStyleSheet('color: green;')
+        else:
+            self.anki_status_label.setStyleSheet('color: red;')
 
     def show_window(self, stack_index=0):
 
@@ -205,6 +234,7 @@ class MainWindow(QMainWindow):
             err_traceback
         )
         logging.error("".join(traceback_format))
+        self._error_occurred_sig.emit()
         self.old_hook(err_type, err_value, err_traceback)
 
     def _position_edit_window(self):

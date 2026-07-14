@@ -102,6 +102,13 @@ class AnkiConnectClient:
 
         return sources
 
+    def check_connection(self, timeout=1) -> bool:
+        try:
+            resp = requests.post(self._url, json={"action": "version", "version": 6}, timeout=timeout)
+            return resp.status_code == 200 and resp.json().get("error") is None
+        except Exception:
+            return False
+
     def add_note(self, deck_name: str, model_name: str, fields: dict, tags: list[str] = [], audio=None) -> bool:
         note = {
             "deckName": deck_name,

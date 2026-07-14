@@ -12,6 +12,7 @@ class Translation(QWidget):
     def __init__(self):
         super().__init__()
         self.last_text = ''
+        self._thread = None
 
         vbox = QVBoxLayout()
         vbox.setContentsMargins(0, 0, 0, 0)
@@ -28,15 +29,15 @@ class Translation(QWidget):
 
         self.content.setText('翻译中...')
 
-        if hasattr(self, 'thread') and self.thread.isRunning():
-            self.thread.quit()
-            self.thread.wait(1000)
+        if self._thread is not None and self._thread.isRunning():
+            self._thread.quit()
+            self._thread.wait(1000)
 
-        self.thread = TranslationWorker(text)
-        self.thread.translated_sig.connect(
+        self._thread = TranslationWorker(text)
+        self._thread.translated_sig.connect(
             lambda x: self._set_content(text, x)
         )
-        self.thread.start()
+        self._thread.start()
 
     def _set_content(self, text, result):
         self.last_text = text
