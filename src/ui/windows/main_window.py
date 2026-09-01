@@ -208,6 +208,8 @@ class MainWindow(QMainWindow):
 
     def select_token(self, token: str):
         self.word_list.search_words([token])
+        
+        self.copy_text = token
         self.current_token = token
 
     def on_tray_icon_activated(self, reason):
