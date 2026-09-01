@@ -23,6 +23,8 @@ def translate(text: str) -> str:
             {"role": "user", "content": text},
         ],
         stream=False,
-        timeout=AI_REQUEST_TIMEOUT
+        timeout=AI_REQUEST_TIMEOUT,
+        reasoning_effort="low",
+        extra_body={"thinking": {"type": "disabled"}}
     )
     return response.choices[0].message.content

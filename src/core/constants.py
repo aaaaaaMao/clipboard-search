@@ -4,7 +4,7 @@ ANKI_TAG = "clipboard-search"
 ANKI_URL = "http://localhost:8765"
 ANKI_AUDIO_SERVER_URL = "http://localhost:5050"
 
-AI_MODEL = "deepseek-chat"
+AI_MODEL = "deepseek-v4-flash"
 AI_SYSTEM_PROMPT = (
     "你是一名专业的日语翻译与语言分析专家。"
     "请严格按照以下格式输出翻译结果，不要添加任何格式之外的说明文字：\n\n"
