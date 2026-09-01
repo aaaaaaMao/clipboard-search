@@ -134,6 +134,15 @@ def _find_sentence_element(soup) -> dict:
         soup.find('p', class_='example')
     )
     if not ex_elem:
+        for span in soup.find_all('span', class_='sec'):
+            text = span.get_text().strip()
+            if '●' in text:
+                text = re.sub(r'^●\s*', '', text)
+                if '/' in text:
+                    parts = text.split('/', 1)
+                    result['sent_jp'] = parts[0].strip()
+                    result['sent_cn'] = parts[1].strip().rstrip('。')
+                    break
         return result
 
     jpexam = ex_elem.find('jpexam')

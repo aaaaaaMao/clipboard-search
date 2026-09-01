@@ -98,3 +98,15 @@ def test_parse_mdict_html_kanji_with_dot_and_triangle():
     result = parse_mdict_html(html)
     assert result["VocabKanji"] == '転生'
     assert result["VocabPlus"] == '生まれ変わり'
+
+
+def test_parse_mdict_html_sec_phrase_format():
+    result = parse_mdict_html(read_mock('dict_entry_3.html'))
+    assert result["VocabFurigana"] == 'こいじ'
+    assert result["VocabKanji"] == '恋路'
+    assert result["VocabPitch"] == '⓪①'
+    assert result["VocabPoS"] == '名'
+    assert result["VocabDefCN"] == '戀愛過程'
+    assert result["SentKanji1"] == '忍ぶ恋路'
+    assert result["SentDef1"] == '秘密戀愛'
+    assert result["VocabPlus"] == ''
