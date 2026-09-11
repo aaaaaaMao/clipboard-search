@@ -7,6 +7,7 @@ from PyQt5.QtCore import pyqtSignal
 
 from src.services.search_service import SearchService
 from src.ui.widgets.word_item import WordListItem
+from src.workers.audio_play import play_audio_file
 
 
 class WordList(QListWidget):
@@ -41,8 +42,21 @@ class WordList(QListWidget):
         if len(words) > 0:
             for word in words:
                 self.add_word(word)
+            self._auto_play(words)
         else:
             self.addItem('Not Found.')
+
+    def _auto_play(self, words):
+        for word in words:
+            if word.source != 'anki':
+                continue
+
+            audio = (word.raw_data or {}).get('audio')
+            if not audio:
+                continue
+
+            play_audio_file(audio)
+            break
 
     def add_word(self, word):
         item = QListWidgetItem(self)
