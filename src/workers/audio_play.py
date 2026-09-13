@@ -30,6 +30,10 @@ class _AudioPlayer(QObject):
         self._threads.append(thread)
         thread.start()
 
+    def play_url(self, url):
+        self._player.setMedia(QMediaContent(QUrl(url)))
+        self._player.play()
+
     def _on_ready(self, path):
         self._player.setMedia(QMediaContent(QUrl.fromLocalFile(path)))
         self._player.play()
@@ -43,3 +47,10 @@ def play_audio_file(filename):
     if _player is None:
         _player = _AudioPlayer()
     _player.play_file(filename)
+
+
+def play_audio_url(url):
+    global _player
+    if _player is None:
+        _player = _AudioPlayer()
+    _player.play_url(url)

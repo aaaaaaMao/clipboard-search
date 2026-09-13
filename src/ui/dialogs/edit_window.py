@@ -9,12 +9,12 @@ from PyQt5.QtWidgets import (
     QPushButton,
     QFormLayout,
 )
-from PyQt5.QtCore import Qt, QUrl, pyqtSignal
-from PyQt5.QtMultimedia import QMediaPlayer, QMediaContent
+from PyQt5.QtCore import Qt
 
 from src.core.services import anki_client
 from src.core.constants import ANKI_DECK_NAME, ANKI_MODEL_NAME, ANKI_TAG
 from src.workers.audio_fetch import AudioFetchThread
+from src.workers.audio_play import play_audio_url
 
 
 class EditWindow(QDialog):
@@ -27,7 +27,6 @@ class EditWindow(QDialog):
 
         self.audio_sources = []
         self.selected_audio_source = None
-        self.player = QMediaPlayer()
 
         self.main_layout = QFormLayout()
 
@@ -85,7 +84,7 @@ class EditWindow(QDialog):
         self.show()
 
         if self.input['汉字'].text() and self.input['中文释义'].text():
-            self._start_audio_fetch(auto_play=True)
+            self._start_audio_fetch()
 
     def save_word(self):
         deck_name = ANKI_DECK_NAME
@@ -126,20 +125,20 @@ class EditWindow(QDialog):
                     widget.deleteLater()
 
     def on_audio_label_click(self):
-        self._start_audio_fetch(auto_play=False)
+        self._start_audio_fetch()
 
-    def _start_audio_fetch(self, auto_play):
+    def _start_audio_fetch(self):
         term = self.input['汉字'].text()
         reading = self.input['假名'].text() or term
 
         self.clear_audio_layout()
 
         self._audio_thread = AudioFetchThread(term, reading)
-        self._audio_thread.result.connect(lambda sources, ap=auto_play: self._on_audio_ready(sources, ap))
+        self._audio_thread.result.connect(self._on_audio_ready)
         self._audio_thread.finished.connect(self._audio_thread.deleteLater)
         self._audio_thread.start()
 
-    def _on_audio_ready(self, sources, auto_play):
+    def _on_audio_ready(self, sources):
         self.audio_sources = sources
         self.save_btn.setDisabled(False)
 
@@ -148,10 +147,9 @@ class EditWindow(QDialog):
             audio_label.mousePressEvent = lambda _, s=source: self.on_play_audio(s)
             self.audio_layout.addWidget(audio_label)
 
-        if auto_play and sources:
+        if sources:
             self.on_play_audio(sources[0])
 
     def on_play_audio(self, source):
         self.selected_audio_source = source
-        self.player.setMedia(QMediaContent(QUrl(source['url'])))
-        self.player.play()
+        play_audio_url(source['url'])
