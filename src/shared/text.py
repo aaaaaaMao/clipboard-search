@@ -1,7 +1,9 @@
 from typing import List
 import re
 
-from .kana import kana, invert_kana
+import jaconv
+
+from .kana import is_hiragana, is_katakana, is_kana
 
 
 def trim(content: str, remove_new_line=False) -> str:
@@ -12,19 +14,11 @@ def trim(content: str, remove_new_line=False) -> str:
 
 
 def transform_kana(text: str) -> List[str]:
+    if not all(is_kana(c) for c in text):
+        return [text]
     result = [text]
-    katagan = []
-    hiragana = []
-    for c in text:
-        if c not in kana and c not in invert_kana:
-            return result
-        if c in kana:
-            katagan.append(kana[c])
-        if c in invert_kana:
-            hiragana.append(invert_kana[c])
-    if katagan:
-        result.append(''.join(katagan))
-    if hiragana:
-        result.append(''.join(hiragana))
-
+    if any(is_hiragana(c) for c in text):
+        result.append(jaconv.hira2kata(text))
+    if any(is_katakana(c) for c in text):
+        result.append(jaconv.kata2hira(text))
     return result

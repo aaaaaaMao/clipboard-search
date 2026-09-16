@@ -4,7 +4,7 @@ from PyQt5.QtWidgets import (
 
 from src.nlp.fugashi_tagger import tag
 from src.shared.text import transform_kana
-from src.shared.kana import kana, invert_kana, invalid_tokens
+from src.shared.kana import is_kana, invalid_tokens
 
 
 class TokenList(QListWidget):
@@ -38,4 +38,4 @@ class TokenList(QListWidget):
         return tokens
 
     def is_invalid_token(self, word):
-        return word in invalid_tokens or word in kana or word in invert_kana
+        return word in invalid_tokens or (len(word) == 1 and is_kana(word))
