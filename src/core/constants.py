@@ -1,8 +1,8 @@
 ANKI_DECK_NAME = "额外"
 ANKI_MODEL_NAME = "JLPT-NEW"
 ANKI_TAG = "clipboard-search"
-ANKI_URL = "http://localhost:8765"
-ANKI_AUDIO_SERVER_URL = "http://localhost:5050"
+ANKI_URL = "http://127.0.0.1:8765"
+ANKI_AUDIO_SERVER_URL = "http://127.0.0.1:5050"
 
 AI_MODEL = "deepseek-v4-flash"
 AI_SYSTEM_PROMPT = (

@@ -4,8 +4,10 @@ import re
 import logging
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
-from src.core.constants import ANKI_URL, REQUEST_TIMEOUT
+from src.core.constants import ANKI_URL, ANKI_AUDIO_SERVER_URL, REQUEST_TIMEOUT
 
 @dataclass
 class AnkiJPWord:
@@ -24,6 +26,12 @@ class AnkiConnectClient:
         super().__init__()
 
         self._url = url
+        self._session = requests.Session()
+
+        retries = Retry(total=3, connect=False, read=False, other=3, backoff_factor=0.1)
+        adapter = HTTPAdapter(max_retries=retries)
+        self._session.mount("http://", adapter)
+        self._session.mount("https://", adapter)
 
     def invoke(self, action: str, params: dict = {}) -> str:
 
@@ -33,7 +41,7 @@ class AnkiConnectClient:
             "params": params
         }
 
-        r = requests.post(self._url, json=payload, timeout=REQUEST_TIMEOUT)
+        r = self._session.post(self._url, json=payload, timeout=REQUEST_TIMEOUT)
         return r.json()
 
     def query_notes(self, query: str) -> list[dict]:
@@ -91,7 +99,7 @@ class AnkiConnectClient:
         return os.path.join(result_data['result'], re.sub(r'^\[sound:(.+)\]$', r'\1', filename))
 
     def list_audio_sources(self, term: str, reading: str):
-        r = requests.get(f"http://localhost:5050/?term={term}&reading={reading}", timeout=REQUEST_TIMEOUT)
+        r = self._session.get(f"{ANKI_AUDIO_SERVER_URL}/?term={term}&reading={reading}", timeout=REQUEST_TIMEOUT)
         if r.status_code != 200:
             logging.error(f"AnkiConnectClient list_audio_sources error: status code {r.status_code}")
             return []
@@ -104,7 +112,7 @@ class AnkiConnectClient:
 
     def check_connection(self, timeout=1) -> bool:
         try:
-            resp = requests.post(self._url, json={"action": "version", "version": 6}, timeout=timeout)
+            resp = self._session.post(self._url, json={"action": "version", "version": 6}, timeout=timeout)
             return resp.status_code == 200 and resp.json().get("error") is None
         except Exception:
             return False

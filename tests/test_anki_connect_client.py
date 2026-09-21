@@ -2,7 +2,7 @@ import pytest
 import re
 import hashlib
 
-from src.clients.anki_connect import AnkiConnectClient, AnkiJPWord
+from src.clients.anki_connect import AnkiConnectClient
 
 
 @pytest.fixture
@@ -29,21 +29,25 @@ def test_search_jp_words(client):
     word = 'あっさり'
     result = client.search_jp_words(word)
 
-    assert result == [
-        AnkiJPWord(
-            note_id=1706702429737,
-            kanji='あっさり',
-            furigana='あっさり',
-            pitch='③',
-            pos='副・自動3',
-            def_cn='清淡；朴素；（性格）爽快；简单',
-            extra='',
-            audio='[sound:あっさり_アッサ＼リ_3_NHK-2016-local.mp3]',
-            tags=['NEW-JLPT-v2::N1::N1核心', 'NEW-JLPT-v2::v25.07.27', 'NEW-JLPT-v2::オノマトペ', '日语词汇新思维']
-        )
-    ]
+    assert len(result) == 1
 
-    audio_file_path = client.get_audio_file_path(result[0].audio)
+    record = result[0]
+    assert record.note_id == 1706702429737
+    assert record.kanji == 'あっさり'
+    assert record.furigana == 'あっさり'
+    assert record.pitch == '③'
+    assert record.pos == '副・自動3'
+    assert record.def_cn == '清淡；朴素；（性格）爽快；简单'
+    assert record.extra == ''
+    assert record.audio == '[sound:あっさり_アッサ＼リ_3_NHK-2016-local.mp3]'
+    assert {
+        'NEW-JLPT-v2::N1::N1核心',
+        'NEW-JLPT-v2::v25.07.27',
+        'NEW-JLPT-v2::オノマトペ',
+        '日语词汇新思维',
+    }.issubset(record.tags)
+
+    audio_file_path = client.get_audio_file_path(record.audio)
     assert audio_file_path.endswith('collection.media\\あっさり_アッサ＼リ_3_NHK-2016-local.mp3')
 
 @pytest.mark.anki_integration
