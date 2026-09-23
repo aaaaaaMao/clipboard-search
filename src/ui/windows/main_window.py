@@ -229,6 +229,10 @@ class MainWindow(QMainWindow):
 
         return super().eventFilter(source, event)
 
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        self.position = self.pos()
+
     def catch_exceptions(self, err_type, err_value, err_traceback):
         traceback_format = traceback.format_exception(
             err_type,
