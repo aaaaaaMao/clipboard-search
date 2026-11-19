@@ -1,7 +1,10 @@
 from typing import Dict
+import random
 import re
 
 from bs4 import BeautifulSoup, NavigableString
+
+MAX_SENTENCES = 4
 
 
 def _has_purple_style(style: str) -> bool:
@@ -165,6 +168,138 @@ def _find_sentence_element(soup) -> dict:
     return result
 
 
+def _is_meaning_div(element) -> bool:
+    b_tag = element.find('b', recursive=False) or element.find('b')
+    return bool(b_tag and b_tag.get_text().strip().isdigit())
+
+
+def _is_example_element(element) -> bool:
+    classes = element.get('class') or []
+    if 'ex' in classes or 'example' in classes:
+        return True
+    if (
+        element.find('jpexam', recursive=False) or
+        element.find('cnexam', recursive=False) or
+        element.find('enexam', recursive=False)
+    ):
+        return True
+    for span in element.find_all('span', recursive=False):
+        if 'sec' in (span.get('class') or []) and (
+            '●' in span.get_text() or '/' in span.get_text()
+        ):
+            return True
+    return False
+
+
+def _parse_example_element(element) -> dict:
+    jpexam = element.find('jpexam')
+    cnexam = element.find('cnexam') or element.find('enexam')
+    if jpexam and cnexam:
+        sent_jp = jpexam.get_text().strip()
+        sent_cn = cnexam.get_text().strip()
+        if sent_jp and sent_cn:
+            return {'sent_jp': sent_jp, 'sent_cn': sent_cn}
+
+    sec_span = None
+    for span in element.find_all('span', recursive=False):
+        if 'sec' in (span.get('class') or []):
+            sec_span = span
+            break
+
+    target = sec_span or element
+    text = target.get_text(' ', strip=True)
+    text = re.sub(r'^[▸▷●]\s*', '', text)
+    if '/' in text:
+        sent_jp, sent_cn = text.split('/', 1)
+        sent_jp = sent_jp.strip()
+        sent_cn = sent_cn.strip()
+        if sec_span is not None:
+            sent_cn = sent_cn.rstrip('。')
+        if sent_jp and sent_cn:
+            return {'sent_jp': sent_jp, 'sent_cn': sent_cn}
+
+    return {}
+
+
+def _collect_example_groups(soup) -> tuple[list[list[dict]], list[dict]]:
+    groups = []
+    ungrouped = []
+    current = None
+
+    for div in soup.find_all('div'):
+        if _is_meaning_div(div):
+            current = []
+            groups.append(current)
+            continue
+
+        if not _is_example_element(div):
+            continue
+
+        example = _parse_example_element(div)
+        if not example:
+            continue
+
+        if current is None:
+            ungrouped.append(example)
+        else:
+            current.append(example)
+
+    return groups, ungrouped
+
+
+def _select_examples(groups, ungrouped, limit: int) -> list[dict]:
+    selected = []
+    seen = set()
+
+    def add(example) -> bool:
+        if not example.get('sent_jp'):
+            return False
+        key = (example['sent_jp'], example.get('sent_cn', ''))
+        if key in seen:
+            return False
+        seen.add(key)
+        selected.append(example)
+        return True
+
+    for group in groups:
+        for example in group:
+            if add(example):
+                break
+
+    remaining = []
+    for group in groups:
+        for example in group:
+            key = (example.get('sent_jp', ''), example.get('sent_cn', ''))
+            if example.get('sent_jp') and key not in seen:
+                remaining.append(example)
+    for example in ungrouped:
+        key = (example.get('sent_jp', ''), example.get('sent_cn', ''))
+        if example.get('sent_jp') and key not in seen:
+            remaining.append(example)
+
+    random.shuffle(remaining)
+    for example in remaining:
+        if len(selected) >= limit:
+            break
+        add(example)
+
+    return selected[:limit]
+
+
+def _replace_placeholders(sentence: str, kanji: str, furigana_raw: str) -> str:
+    if '～·' in sentence:
+        if '·' in furigana_raw:
+            stem = furigana_raw.split('·', 1)[0]
+        else:
+            stem = furigana_raw
+        sentence = sentence.replace('～·', stem or kanji)
+
+    if kanji:
+        sentence = sentence.replace('～', kanji)
+
+    return sentence
+
+
 def parse_mdict_html(content: str) -> Dict[str, str]:
     soup = BeautifulSoup(content, 'html.parser')
 
@@ -174,13 +309,16 @@ def parse_mdict_html(content: str) -> Dict[str, str]:
         "VocabPitch": "",
         "VocabPoS": "",
         "VocabDefCN": "",
-        "SentKanji1": "",
-        "SentDef1": "",
         "VocabPlus": "",
     }
+    for index in range(1, MAX_SENTENCES + 1):
+        result[f"SentKanji{index}"] = ""
+        result[f"SentFurigana{index}"] = ""
+        result[f"SentDef{index}"] = ""
 
     heading = _find_heading_element(soup)
-    result["VocabFurigana"] = heading.get('furigana', '').replace('·', '')
+    furigana_raw = heading.get('furigana', '')
+    result["VocabFurigana"] = furigana_raw.replace('·', '')
     kanji_raw = re.sub(r'[▽▼]', '', heading.get('kanji', ''))
 
     if '·' in kanji_raw:
@@ -209,11 +347,24 @@ def parse_mdict_html(content: str) -> Dict[str, str]:
     result["VocabPoS"] = '；'.join(pos_list)
     result["VocabDefCN"] = '；'.join(def_list)
 
-    sentence = _find_sentence_element(soup)
-    sent_jp = sentence.get('sent_jp', '')
-    if result["VocabKanji"]:
-        sent_jp = sent_jp.replace('～', result["VocabKanji"])
-    result["SentKanji1"] = sent_jp
-    result["SentDef1"] = sentence.get('sent_cn', '')
+    groups, ungrouped = _collect_example_groups(soup)
+    sentences = _select_examples(groups, ungrouped, MAX_SENTENCES)
+
+    if not sentences:
+        sentence = _find_sentence_element(soup)
+        if sentence.get('sent_jp'):
+            sentences = [{
+                'sent_jp': sentence['sent_jp'],
+                'sent_cn': sentence.get('sent_cn', ''),
+            }]
+
+    for index, sentence in enumerate(sentences, 1):
+        sent_jp = _replace_placeholders(
+            sentence['sent_jp'],
+            result["VocabKanji"],
+            furigana_raw,
+        )
+        result[f"SentKanji{index}"] = sent_jp
+        result[f"SentDef{index}"] = sentence.get('sent_cn', '')
 
     return result
