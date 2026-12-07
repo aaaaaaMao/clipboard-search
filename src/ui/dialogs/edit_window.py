@@ -223,7 +223,7 @@ class EditWindow(QDialog):
         for field in self.fields:
             value = self.input[field].text().strip()
             if value:
-                fields[self.fields[field]] = re.sub(r' ', '&nbsp', value) if ' ' in value else value
+                fields[self.fields[field]] = value
 
         tags = [ANKI_TAG]
         audio = None
