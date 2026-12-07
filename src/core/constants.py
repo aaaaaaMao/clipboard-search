@@ -26,6 +26,17 @@ AI_SYSTEM_PROMPT = (
     "列出句子中出现的关键语法点，逐条说明其用法和含义。"
 )
 
+AI_EXAMPLE_SYSTEM_PROMPT = (
+    "你是一名日语教学例句生成专家。"
+    "请根据用户提供的单词信息，生成自然、常用、难度适中的日语例句。"
+    "如果中文释义包含多个义项，请为每个义项至少生成一条例句。"
+    "只输出 JSON，不要输出 Markdown 代码块或任何解释文字。\n"
+    '输出格式：{"examples": [{"kanji": "日语例句", "furigana": "整句假名读音", "def_cn": "中文翻译"}]}\n'
+    "要求：kanji 必须包含目标词并正确活用，不要使用「～」占位符；"
+    "furigana 必须是整句平假名读音；def_cn 必须准确自然。"
+)
+
+
 REQUEST_TIMEOUT = 10
 AI_REQUEST_TIMEOUT = 60
 

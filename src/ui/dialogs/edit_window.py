@@ -1,5 +1,6 @@
 import re
 import hashlib
+import logging
 
 from PyQt5.QtWidgets import (
     QVBoxLayout,
@@ -19,6 +20,7 @@ from src.core.constants import ANKI_DECK_NAME, ANKI_MODEL_NAME, ANKI_TAG
 from src.parsers.mdict_parser import MAX_SENTENCES
 from src.workers.audio_fetch import AudioFetchThread
 from src.workers.audio_play import play_audio_url
+from src.workers.example_generation import ExampleGenerationThread
 
 
 class EditWindow(QDialog):
@@ -31,6 +33,9 @@ class EditWindow(QDialog):
 
         self.audio_sources = []
         self.selected_audio_source = None
+        self._example_threads = []
+        self._example_thread_words = {}
+        self._example_running_words = set()
 
         self.input = {}
         self.fields = {
@@ -59,6 +64,10 @@ class EditWindow(QDialog):
 
             self.main_layout.addRow(field, line_edit)
 
+        self.input['中文释义'].editingFinished.connect(
+            self._maybe_generate_examples
+        )
+
         self.audio_layout = QVBoxLayout()
         self.audio_label = QLabel('音频')
         self.audio_label.mousePressEvent = lambda _: self.on_audio_label_click()
@@ -68,11 +77,15 @@ class EditWindow(QDialog):
         self.scroll_area.setWidgetResizable(True)
         self.scroll_area.setWidget(form_widget)
 
+        self.example_status_label = QLabel('')
+        self.example_status_label.setWordWrap(True)
+
         self.save_btn = QPushButton('保存')
         self.save_btn.clicked.connect(self.save_word)
 
         layout = QVBoxLayout()
         layout.addWidget(self.scroll_area)
+        layout.addWidget(self.example_status_label)
         layout.addWidget(self.save_btn)
         self.setLayout(layout)
 
@@ -94,6 +107,7 @@ class EditWindow(QDialog):
         self.audio_sources = []
 
         self.clear_audio_layout()
+        self.example_status_label.clear()
 
         for field in self.fields:
             self.input[field].clear()
@@ -112,6 +126,94 @@ class EditWindow(QDialog):
 
         if self.input['汉字'].text() and self.input['中文释义'].text():
             self._start_audio_fetch()
+
+        self._maybe_generate_examples()
+
+    def _has_examples(self):
+        return any(
+            self.input[f'例句{index}汉字'].text().strip()
+            for index in range(1, MAX_SENTENCES + 1)
+        )
+
+    def _maybe_generate_examples(self):
+        if not self.isVisible():
+            return
+
+        word = self.input['汉字'].text().strip()
+        def_cn = self.input['中文释义'].text().strip()
+        if not word or not def_cn:
+            return
+        if self._has_examples():
+            return
+        if word in self._example_running_words:
+            return
+
+        thread = ExampleGenerationThread(
+            word,
+            furigana=self.input['假名'].text().strip(),
+            pitch=self.input['音调'].text().strip(),
+            pos=self.input['词性'].text().strip(),
+            def_cn=def_cn,
+            plus=self.input['补充信息'].text().strip(),
+            count=MAX_SENTENCES,
+        )
+        self._example_running_words.add(word)
+        self._example_threads.append(thread)
+        self._example_thread_words[thread] = word
+
+        thread.result.connect(
+            lambda examples, w=word: self._on_examples_ready(w, examples)
+        )
+        thread.failed.connect(
+            lambda message, w=word: self._on_examples_failed(w, message)
+        )
+        thread.finished.connect(
+            lambda t=thread: self._on_example_thread_finished(t)
+        )
+
+        self.example_status_label.setText('AI 正在生成例句…')
+        thread.start()
+
+    def _on_examples_ready(self, request_word, examples):
+        if self.input['汉字'].text().strip() != request_word:
+            return
+
+        if not examples:
+            self.example_status_label.setText('AI 未生成例句')
+            return
+
+        filled = 0
+        for index in range(1, MAX_SENTENCES + 1):
+            if filled >= len(examples):
+                break
+
+            kanji_input = self.input[f'例句{index}汉字']
+            if kanji_input.text().strip():
+                continue
+
+            example = examples[filled]
+            filled += 1
+            kanji_input.setText(example['kanji'])
+            self.input[f'例句{index}假名'].setText(example.get('furigana', ''))
+            self.input[f'例句{index}释义'].setText(example.get('def_cn', ''))
+
+        if filled:
+            self.example_status_label.setText(f'AI 已生成 {filled} 条例句')
+
+    def _on_examples_failed(self, request_word, message):
+        logging.warning(
+            f'AI example generation failed for "{request_word}": {message}'
+        )
+        if self.input['汉字'].text().strip() == request_word:
+            self.example_status_label.setText('例句生成失败')
+
+    def _on_example_thread_finished(self, thread):
+        word = self._example_thread_words.pop(thread, None)
+        if word:
+            self._example_running_words.discard(word)
+        if thread in self._example_threads:
+            self._example_threads.remove(thread)
+        thread.deleteLater()
 
     def save_word(self):
         deck_name = ANKI_DECK_NAME
